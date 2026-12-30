@@ -2232,8 +2232,8 @@ void test_cssom_grid_typography_clip_and_sticky() {
             </body></html>
         )HTML", Url::parse("https://example.test/"));
         b.update();
-        const LayoutBox* ba = b.layout() ? b.layout()->find_box(b.document()->get_element_by_id("a")) : nullptr;
-        const LayoutBox* bb = b.layout() ? b.layout()->find_box(b.document()->get_element_by_id("b")) : nullptr;
+        const LayoutBox* ba = b.layout_root() ? b.layout_root()->find_box(b.document()->get_element_by_id("a")) : nullptr;
+        const LayoutBox* bb = b.layout_root() ? b.layout_root()->find_box(b.document()->get_element_by_id("b")) : nullptr;
         CHECK(ba && ba->style.background.g == 255 && ba->style.background.r == 0);
         CHECK(bb && bb->style.background.b == 255 && bb->style.background.r == 0);
         CHECK(b.document()->get_element_by_id("a")->attr("data-hits") == "1");
@@ -2836,7 +2836,9 @@ void test_wave9_to_11_standards() {
                   // DOM isEqualNode / isSameNode / nonce / FileList / XHR.overrideMimeType
                   const a = document.getElementById('a');
                   const bEl = document.getElementById('b');
-                  const domOk = a.isEqualNode(bEl) && !a.isSameNode(bEl) && a.isSameNode(a);
+                  const copy = a.cloneNode(true);
+                  const domOk = !a.isEqualNode(bEl) && a.isEqualNode(copy) &&
+                                !a.isSameNode(copy) && a.isSameNode(a);
                   const nonceOk = (document.getElementById('sc').nonce === 'abc123');
                   const flOk = (typeof FileList === 'function') && (document.getElementById('fi').files instanceof FileList);
                   const xhrOk = (typeof XMLHttpRequest.prototype.overrideMimeType === 'function');
@@ -3171,7 +3173,7 @@ void test_deferred_nav_cookies_and_vstack() {
             "<input type='hidden' name='item' value='Widget'/>"
             "</form>"
             "<button id='buy' style='width:120px;height:40px' "
-            "onclick=\"window.__tail=0; document.forms['cart'].elements['item'].value='ExactScan'; "
+            "onclick=\"window.__tail=0; document.forms['cart'].elements.namedItem('item').value='ExactScan'; "
             "document.forms['cart'].submit(); window.__tail=42;\">Buy</button>"
             "</body></html>",
             brwsr::Url::parse("https://example.test/store"));
