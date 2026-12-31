@@ -66,6 +66,7 @@
 #endif
 #endif
 
+#include "platform/jit_diagnostics.h"
 #define RIVR_JS_EMBED
 #define RIVR_BROWSER_SANDBOX 1
 #include "examples/vm/jsjit.cc"

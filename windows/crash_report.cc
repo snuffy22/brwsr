@@ -1,5 +1,6 @@
 // Copyright (C) 2026 René Rebe <rene@exactco.de>
 // SPDX-License-Identifier: GPL-2.0-only
+#include "platform/crash_context.h"
 #include "platform/windows_runtime.h"
 
 #if defined(_WIN32) && defined(__x86_64__)
@@ -35,6 +36,7 @@ HANDLE begin_report(const char* kind) {
                   now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond,
                   now.wMilliseconds, build_stamp, GetCurrentProcessId(), GetCurrentThreadId(), kind);
     write_line(file, header);
+    write_line(file, crash_context::build);
     return file;
 }
 
@@ -92,6 +94,7 @@ void fatal_report(const char* message, const char* stack, const CONTEXT* fault =
     if (file == INVALID_HANDLE_VALUE) return;
     write_line(file, message);
     if (stack && *stack) write_line(file, stack);
+    jit_diag::dump(fault ? fault->Rip : 0, [file](const char* line) { write_line(file, line); });
     CONTEXT current{};
     if (!fault) RtlCaptureContext(&current);
     write_native_stack(file, fault ? *fault : current);
@@ -129,6 +132,7 @@ void report_windows_js_error(const char* message, const char* stack, bool fatal)
     if (file == INVALID_HANDLE_VALUE) return;
     write_line(file, message);
     if (stack && *stack) write_line(file, stack);
+    jit_diag::dump(0, [file](const char* line) { write_line(file, line); });
     CloseHandle(file);
 }
 

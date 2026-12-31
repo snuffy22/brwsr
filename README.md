@@ -103,3 +103,29 @@ make krnl-rivr-link KRNL_GUEST_DIR=/path/to/obj
 
 The linked executable is `build/krnl-rivr/x86_64/brwsr-native.elf`. Run it on krnl with
 `./brwsr-native.elf file:///work/test.html --headless --dump-layout` to inspect a local page.
+
+### JavaScript JIT diagnostics on Windows, Linux and krnl
+
+Each report includes the brwsr and rivr Git commits from the build checkout.
+The krnl target uses the nested `krnl/rivr` revision. A checkout without Git
+metadata reports `unknown`. Keep local patches alongside unstripped binaries
+because the IDs describe HEAD and cannot identify uncommitted edits.
+
+A `jit fault` line means the faulting instruction address was inside a
+registered JavaScript function. It gives the function name, source label,
+starting line and column, compilation tier, optimization level, `jitFast`
+when enabled, executable address, byte size and offset. Source coordinates
+identify the function start. Inline scripts and eval may have only a label.
+The address alone cannot establish what caused the fault.
+
+Up to eight `jit recent` lines show recent VM entries into generated code,
+newest first, across all threads. Direct calls between compiled functions
+and inlined calls can bypass these hooks. The registry keeps up to 2,048
+emitted ranges and retires them when their runtime shuts down. A crash
+during registration can report `jit registry busy`. An absent match is
+inconclusive. WebAssembly, regular expressions and media JITs are outside
+this JavaScript registry. Check reports for sensitive data before sharing.
+
+With a JIT-enabled Linux browser, run
+`python3 tests/jit_report.py build/brwsr` to include a hot-loop
+check along with the native fault and registry tests.

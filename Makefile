@@ -202,7 +202,7 @@ KRNL_RIVR_FLAGS := --target x86-64-krnl -ffreestanding -std=c++20 -O2 -fno-excep
 	-Isrc -isystem krnl/include/c++ -isystem krnl/include/libc -isystem krnl/include -isystem krnl/user -isystem krnl/lib
 KRNL_RIVR_OBJ := $(KRNL_SRC:%.cc=$(KRNL_RIVR_DIR)/%.o)
 KRNL_GUEST_DIR ?= obj$(if $(filter 1,$(KRNL_JS)),-js)
-krnl_rivr_flags = $(KRNL_RIVR_FLAGS) $(if $(filter src/js/js_engine.cc,$(1)),$(KRNL_JS_FLAGS))
+krnl_rivr_flags = $(KRNL_RIVR_FLAGS) $(if $(filter src/platform/crash_report.cc,$(1)),$(call crash_flags,krnl/rivr)) $(if $(filter src/js/js_engine.cc,$(1)),$(KRNL_JS_FLAGS))
 guest_obj = $(KRNL_GUEST_DIR)/$(subst /,_,$(1)).o
 
 ifneq ($(ARCH),x86_64)
@@ -255,3 +255,12 @@ test-compliance test-url test-html: $(BUILD)/compliance-probe
 test-compliance test-css: $(BUILD)/brwsr
 test-compliance test-url test-html test-css:
 	python3 -B tests/compliance/run.py --build $(BUILD) $(@:test-%=%) $(COMPLIANCE_ARGS)
+
+# Refresh just the reporter when HEAD changes, including in linked worktrees.
+# An empty submodule directory must never inherit the parent's revision.
+crash_revision = $(shell if test -e $(1)/.git; then git -C $(1) rev-parse --verify HEAD 2>/dev/null || echo unknown; else echo unknown; fi)
+crash_flags = -DBRWSR_REVISION=$(call crash_revision,.) -DBRWSR_RIVR_REVISION=$(call crash_revision,$(1))
+$(BUILD)/host/src/platform/crash_report.o $(BUILD)/host/windows/crash_report.o: private HOST_CXXFLAGS += $(call crash_flags,rivr)
+$(BUILD)/host/src/platform/crash_report.o $(BUILD)/host/windows/crash_report.o: FORCE
+$(KRNL_DIR)/src/platform/crash_report.o: private KRNL_APP_CXXFLAGS += $(call crash_flags,krnl/rivr)
+$(KRNL_DIR)/src/platform/crash_report.o: FORCE
